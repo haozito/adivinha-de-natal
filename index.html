@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adivinha de Natal</title>
+<meta name="description" content="Jogo de adivinhação de objetos de Natal em português, feito para o celular. As pistas vão abrindo uma por uma, e quanto menos pistas você usar, mais pontos ganha. Tem três níveis (fácil, médio e difícil com cronômetro e pistas de Natal brasileiro), salas com código para jogar em celulares diferentes só com um nome, e um modo de revezar no mesmo celular. Dá para digitar o palpite ou escolher entre opções em qualquer nível. Visual natalino em verde, vermelho e dourado, parecido com um quiz ou jogo de charadas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#0f4a36,#0a2a1f);--bg2:light-dark(#0b3b2b,#061d15);
+ --card:light-dark(#fffaf0,#16241e);--ink:light-dark(#1d2420,#f3efe4);--soft:light-dark(#5d6b63,#a9b8ae);
+ --red:#d22a3a;--red2:#a51c2a;--gold:#f0c35a;--snow:#fffdf6;--line:light-dark(#eadfc8,#2a3b33);
+ --lock:light-dark(#f1e9d6,#1e2f27);--field:light-dark(#fff,#0f1c16);--tile:light-dark(#fff,#1c2d25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,var(--bg) 0%,var(--bg2) 100%) fixed;color:var(--snow);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 18px;font-weight:800}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:17px;min-height:50px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--ink);width:100%}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 32px}
+#garland{display:block;width:100%;height:auto}
+h1{font-family:"Mountains of Christmas",Georgia,serif;font-size:clamp(40px,11vw,56px);line-height:1.05;margin:4px 0 6px;text-align:center;color:var(--gold);text-shadow:0 2px 0 #00000040}
+h3{margin:0 0 10px;font-size:18px}
+.sub{text-align:center;margin:0 auto 18px;max-width:30em;color:#e8f1ea}
+.panel{background:var(--card);color:var(--ink);border-radius:22px;padding:20px;box-shadow:0 10px 30px #00000045;margin-bottom:14px}
+.big{width:100%;font-size:18px}
+.red{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red2)}
+.red:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red2)}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.gold{background:var(--gold);color:#3a2a05;box-shadow:0 4px 0 #b88d2c}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 6px}
+.seg button{background:var(--lock);color:var(--ink);border:2px solid transparent;padding:8px 6px;line-height:1.15}
+.seg button small{display:block;font-weight:700;color:var(--soft);font-size:13px}
+.seg button[aria-pressed=true]{border-color:var(--red);background:var(--tile)}
+.hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+.modes{display:grid;gap:10px;margin:12px 0 0}
+.mode{display:flex;gap:14px;align-items:center;text-align:left;background:var(--lock);color:var(--ink);padding:12px 16px;border:2px solid transparent;font-weight:700}
+.mode[aria-pressed=true]{border-color:var(--red);background:var(--tile)}
+.mode b{display:block;font-size:16px}.mode small{color:var(--soft);font-weight:600}
+.mode .dot{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--line)}
+.mode[aria-pressed=true] .dot{border-color:var(--red);background:radial-gradient(circle,var(--red) 45%,transparent 50%)}
+.stack{display:grid;gap:10px}
+.or{display:flex;align-items:center;gap:10px;color:var(--soft);font-weight:800;font-size:14px;margin:4px 0}
+.or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#codeIn{text-transform:uppercase;letter-spacing:3px;font-weight:900}
+.err{color:var(--red);font-weight:800;min-height:0;margin:8px 0 0}
+.err:empty{display:none}
+.best{text-align:center;margin:0 0 14px;color:#e8f1ea;font-weight:700}
+.code{font-size:56px;font-weight:900;letter-spacing:10px;text-align:center;color:var(--red);line-height:1.1;margin:4px 0}
+.center{text-align:center}
+.who{list-style:none;padding:0;margin:12px 0 16px}
+.who li{display:flex;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-weight:800}
+.who li span:last-child{color:var(--soft);font-weight:700;flex:none}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 10px;font-weight:800}
+.pill{background:#ffffff1f;border-radius:999px;padding:6px 14px}
+.pill.gold{box-shadow:none}
+.turn{text-align:center;font-weight:900;font-size:20px;color:var(--gold);margin:0 0 8px}
+.prog{height:8px;border-radius:9px;background:#ffffff26;overflow:hidden;margin-bottom:12px}
+.prog i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.others span{background:#ffffff1a;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.worth{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:var(--soft);font-weight:700;font-size:15px;gap:8px}
+.stars{color:var(--red);letter-spacing:2px;font-size:18px;flex:none}
+.timer{height:10px;border-radius:9px;background:var(--lock);overflow:hidden;margin:-2px 0 12px}
+.timer i{display:block;height:100%;background:var(--red);transition:width 1s linear}
+.timer.low i{background:#e0662a}
+.clues{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.clue{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--tile);border:2px solid var(--line);animation:pop .35s ease-out}
+.clue .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px}
+.clue.locked{background:var(--lock);border-style:dashed;color:var(--soft);animation:none}
+.clue.locked .n{background:var(--line);color:var(--soft)}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.guess{display:flex;gap:8px}
+.guess input{flex:1}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{background:var(--tile);color:var(--ink);border:2px solid var(--line);font-size:16px;min-height:58px}
+.opt:disabled{opacity:.4;text-decoration:line-through}
+.msg{min-height:26px;margin:10px 0 4px;font-weight:800;text-align:center}
+.msg.no{color:var(--red)}
+.row{display:flex;gap:10px;margin-top:8px}.row>*{flex:1}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.reveal{text-align:center}
+.reveal .emo{font-size:84px;line-height:1.1;margin:6px 0}
+.reveal h2{font-family:"Mountains of Christmas",Georgia,serif;font-size:40px;line-height:1.05;margin:0 0 6px;color:var(--red)}
+.reveal p{margin:0 0 16px;color:var(--soft);font-weight:700}
+.gain{display:inline-block;font-size:22px;font-weight:900;background:var(--gold);color:#3a2a05;border-radius:999px;padding:6px 18px;margin-bottom:16px}
+.gain.zero{background:var(--lock);color:var(--soft)}
+.final{text-align:center}
+.final .score{font-size:64px;font-weight:900;color:var(--red);line-height:1}
+.final .of{color:var(--soft);font-weight:800;margin-bottom:6px}
+.final h2{font-family:"Mountains of Christmas",Georgia,serif;font-size:34px;line-height:1.1;margin:10px 0 14px}
+.rank{list-style:none;padding:0;margin:0 0 16px;text-align:left}
+.rank li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line);font-weight:800}
+.rank li .p{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--lock);font-size:14px}
+.rank li:first-child .p{background:var(--gold);color:#3a2a05}
+.rank li small{display:block;color:var(--soft);font-weight:700}
+.rank li b{font-size:20px}
+.review{list-style:none;padding:0;margin:0 0 16px;text-align:left}
+.review li{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-weight:700}
+.review li span:last-child{flex:none;color:var(--soft)}
+.review li.miss span:first-child{color:var(--soft);text-decoration:line-through}
+details summary{cursor:pointer;font-weight:800;color:var(--soft);margin-bottom:8px}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.55;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.snow{display:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<svg id="garland" viewBox="0 0 400 70" aria-hidden="true">
+ <path d="M-5 8 Q100 48 200 14 T405 10" fill="none" stroke="#1f7a4f" stroke-width="9" stroke-linecap="round"/>
+ <path d="M-5 8 Q100 48 200 14 T405 10" fill="none" stroke="#2f9a63" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+ <g><line x1="50" y1="26" x2="50" y2="38" stroke="#c9a24a" stroke-width="2"/><circle cx="50" cy="47" r="10" fill="#d22a3a"/><circle cx="46" cy="43" r="3" fill="#ffffff80"/></g>
+ <g><line x1="115" y1="34" x2="115" y2="44" stroke="#c9a24a" stroke-width="2"/><circle cx="115" cy="53" r="9" fill="#f0c35a"/><circle cx="111.5" cy="49.5" r="2.6" fill="#ffffff90"/></g>
+ <g><line x1="178" y1="20" x2="178" y2="30" stroke="#c9a24a" stroke-width="2"/><circle cx="178" cy="40" r="11" fill="#d22a3a"/><circle cx="174" cy="36" r="3.2" fill="#ffffff80"/></g>
+ <g><line x1="250" y1="12" x2="250" y2="22" stroke="#c9a24a" stroke-width="2"/><circle cx="250" cy="31" r="9" fill="#fffdf6"/><circle cx="246.5" cy="27.5" r="2.6" fill="#f0c35a"/></g>
+ <g><line x1="318" y1="18" x2="318" y2="30" stroke="#c9a24a" stroke-width="2"/><circle cx="318" cy="40" r="10" fill="#f0c35a"/><circle cx="314" cy="36" r="3" fill="#ffffff90"/></g>
+ <g><line x1="380" y1="12" x2="380" y2="20" stroke="#c9a24a" stroke-width="2"/><circle cx="380" cy="29" r="9" fill="#d22a3a"/><circle cx="376.5" cy="25.5" r="2.6" fill="#ffffff80"/></g>
+</svg>
+
+<main class="wrap">
+ <section id="start">
+  <h1>Adivinha de Natal</h1>
+  <p class="sub">As pistas vão abrindo uma por uma. Descubra o objeto com o mínimo de pistas.</p>
+  <div class="panel">
+   <h3>Nível</h3>
+   <div class="seg" role="group" aria-label="Nível">
+    <button id="lv-facil" data-lv="facil">Fácil<small>5 pistas</small></button>
+    <button id="lv-medio" data-lv="medio">Médio<small>pistas vagas</small></button>
+    <button id="lv-dificil" data-lv="dificil">Difícil<small>com tempo</small></button>
+   </div>
+   <p class="hint" id="lvHint"></p>
+   <div class="modes" id="modes" role="group" aria-label="Como responder">
+    <button class="mode" id="m-type"><span class="dot"></span><span><b>Digitar o palpite</b><small>Vale com ou sem acento.</small></span></button>
+    <button class="mode" id="m-pick"><span class="dot"></span><span><b>Escolher entre as opções</b><small id="pickHint">4 opções, ou 6 no difícil.</small></span></button>
+   </div>
+  </div>
+  <p class="best" id="best"></p>
+  <div class="panel">
+   <h3>Jogar com alguém</h3>
+   <div class="stack">
+    <input id="nameIn" type="text" maxlength="16" placeholder="Seu nome" aria-label="Seu nome" autocomplete="off">
+    <button class="red big" id="create">Criar sala</button>
+    <div class="or">ou entre numa sala</div>
+    <div class="join">
+     <input id="codeIn" type="text" maxlength="4" placeholder="CÓDIGO" aria-label="Código da sala" autocomplete="off" autocapitalize="characters" spellcheck="false">
+     <button class="gold" id="joinBtn">Entrar</button>
+    </div>
+   </div>
+   <p class="err" id="roomErr" role="alert"></p>
+   <p class="hint">Cada um abre o jogo no próprio celular, sem precisar de conta. Quem cria a sala escolhe o nível e precisa deixar o jogo aberto.</p>
+  </div>
+  <div class="panel">
+   <div class="stack">
+    <button class="red big" id="solo">Jogar sozinho</button>
+    <button class="ghost big" id="localBtn">Revezar no mesmo celular</button>
+   </div>
+  </div>
+ </section>
+
+ <section id="localset" hidden>
+  <h1>Revezando</h1>
+  <p class="sub">Dois jogadores, um celular. Cada um adivinha um objeto e passa a vez.</p>
+  <div class="panel stack">
+   <input id="p1" type="text" maxlength="16" placeholder="Jogador 1" aria-label="Nome do jogador 1" autocomplete="off">
+   <input id="p2" type="text" maxlength="16" placeholder="Jogador 2" aria-label="Nome do jogador 2" autocomplete="off">
+   <button class="red big" id="localGo">Começar</button>
+   <button class="ghost" id="localBack">Voltar</button>
+  </div>
+ </section>
+
+ <section id="lobby" hidden>
+  <div class="panel center">
+   <div>Código da sala</div>
+   <div class="code" id="lbCode"></div>
+   <p class="hint" id="lbInfo"></p>
+   <ul class="who" id="lbWho"></ul>
+   <p class="err" id="lbErr" role="alert"></p>
+   <button class="red big" id="lbStart">Começar a partida</button>
+   <p class="hint" id="lbWait" hidden>Esperando quem criou a sala começar…</p>
+   <div class="row"><button class="ghost" id="lbLeave">Sair da sala</button></div>
+  </div>
+ </section>
+
+ <section id="play" hidden>
+  <div class="hud"><span class="pill" id="round"></span><span class="pill gold" id="score"></span></div>
+  <div class="prog"><i id="bar"></i></div>
+  <p class="turn" id="turn" hidden></p>
+  <div class="others" id="others" hidden></div>
+  <div class="panel" id="card">
+   <div class="worth"><span id="worth"></span><span class="stars" id="stars"></span></div>
+   <div class="timer" id="timer" hidden><i id="timeBar"></i></div>
+   <ol class="clues" id="clues"></ol>
+   <form class="guess" id="form" autocomplete="off">
+    <input id="ans" type="text" placeholder="Seu palpite…" aria-label="Seu palpite" autocapitalize="none" spellcheck="false" enterkeyhint="send">
+    <button class="red" type="submit">Chutar</button>
+   </form>
+   <div class="opts" id="opts" hidden></div>
+   <div class="msg" id="msg" role="status" aria-live="polite"></div>
+   <div class="row">
+    <button class="gold" id="next">Próxima pista</button>
+    <button class="ghost" id="quit">Desistir</button>
+   </div>
+  </div>
+ </section>
+
+ <section id="rev" hidden>
+  <div class="panel reveal">
+   <div class="emo" id="r-emo"></div>
+   <h2 id="r-name"></h2>
+   <p id="r-text"></p>
+   <div class="gain" id="r-gain"></div>
+   <button class="big red" id="r-next">Próximo objeto</button>
+  </div>
+ </section>
+
+ <section id="end" hidden>
+  <div class="panel final">
+   <div id="f-solo">
+    <div class="score" id="f-score"></div>
+    <div class="of" id="f-of"></div>
+   </div>
+   <h2 id="f-title"></h2>
+   <ul class="rank" id="f-rank" hidden></ul>
+   <p class="hint" id="f-wait"></p>
+   <details><summary>Seus objetos</summary><ul class="review" id="f-list"></ul></details>
+   <button class="big red" id="again">Jogar de novo</button>
+   <div class="row"><button class="ghost" id="home">Voltar ao início</button></div>
+  </div>
+ </section>
+</main>
+
+<script>
+{
+const OBJ=[
+ {n:"Pisca-pisca",k:"enfeite",e:"✨",f:1,a:["pisca pisca","pisca","luzinha","luzinhas","luzes","luzes de natal","luz de natal","cordao de luz"],d:["Em dezembro, a conta de luz do vizinho entrega que ele exagerou nisso.", "Compra no camelô em rolo, e no ano seguinte metade não funciona.", "Tem modos com nomes como sequencial, estrobo e lento.", "Contorna a sacada, o muro e até a palmeira do quintal."],c:[
+  "Passa o ano inteiro no escuro, esperando a vez de brilhar.",
+  "Basta uma parte queimar pra dar dor de cabeça no resto.",
+  "Fica guardado o ano inteiro e quase sempre sai todo embolado da caixa.",
+  "Precisa de tomada ou de pilha pra funcionar.",
+  "É um fio comprido cheio de pontinhos pequenos.",
+  "Enfeita a árvore, a janela e a frente das casas à noite.",
+  "Acende e apaga sem parar, e o nome repete a mesma palavra."]},
+ {n:"Panetone",k:"comida",e:"🍞",f:1,a:["panettone","chocotone"],d:["No supermercado, forma torres e pirâmides desde outubro.", "Todo ano tem a briga: recheio de fruta ou de gota de chocolate.", "Imigrantes italianos ajudaram a transformar ele em mania nacional.", "É o presente fácil de última hora, na caixa com alça."],c:[
+  "Aparece no mercado meses antes do Natal, às vezes em setembro.",
+  "A massa leva dias pra ficar pronta e cresce bem alta.",
+  "Costuma vir numa caixa alta, muitas vezes com alça.",
+  "A receita nasceu na Itália, lá em Milão.",
+  "É fofinho e tem formato de cúpula.",
+  "Tem gente que ama e gente que tira todas as frutas cristalizadas.",
+  "É o pão doce mais famoso da ceia. De chocolate, vira chocotone."]},
+ {n:"Presépio",k:"enfeite",e:"🐑",f:1,a:["presepio","presepe","presepio de natal"],d:["Em muita casa do interior, só fica completo à meia-noite do dia 24.", "Em Minas e no Nordeste, tem versões com centenas de pecinhas de barro.", "Tem quem use serragem verde ou areia pra fazer o chão.", "O boi e o burrinho fazem parte do elenco."],c:[
+  "Tem gente que monta tudo, mas só coloca a peça principal no dia 25.",
+  "Pode ser de barro, de madeira, e existe até versão com gente de verdade.",
+  "É uma cena montada com várias pecinhas.",
+  "Tem animais como boi, burro e ovelhas.",
+  "Três visitantes chegam trazendo presentes.",
+  "Maria e José ficam ao redor de uma manjedoura.",
+  "Representa o nascimento do Menino Jesus."]},
+ {n:"Meia",k:"coisa",e:"🧦",f:1,a:["meia de natal","meias","meiao","meia natalina"],d:["No Brasil quase ninguém pendura, porque quase ninguém tem lareira.", "Ganhar um pacote delas de presente virou piada de família.", "Segundo a avó, é o presente mais útil que existe.", "Nos filmes, fica pendurada esperando o bom velhinho encher."],c:[
+  "Vive se perdendo dentro da máquina de lavar.",
+  "Tem uma parte chamada calcanhar.",
+  "No dia a dia a gente usa em par, mas no Natal basta uma.",
+  "É de tecido e costuma ser vermelha com branco.",
+  "Fica pendurada, muitas vezes perto da lareira.",
+  "Dizem que o Papai Noel deixa doces e presentinhos dentro dela.",
+  "Fora do Natal, você usa no pé."]},
+ {n:"Guirlanda",k:"enfeite",e:"🌿",f:1,a:["grinalda","guirlanda de natal","coroa de natal","coroa","guirlanda de porta"],d:["Nos condomínios, é a primeira coisa que aparece nas portas em dezembro.", "Tem versão de pinha, de bolinha, de fita e até de tampinha reciclada.", "Não tem começo nem fim.", "Fica pendurada num prego, na altura dos olhos de quem chega."],c:[
+  "Não tem começo nem fim.",
+  "É parente das coroas de folhas que os vencedores usavam na Grécia antiga.",
+  "Tem formato redondo, com um buraco no meio.",
+  "Pode ser feita de galhos, folhas, pinhas ou fitas.",
+  "Muitas vezes leva um laço vermelho.",
+  "Costuma ficar pendurada na porta de entrada.",
+  "É a coroa verde que dá boas-vindas às visitas no Natal."]},
+ {n:"Sino",k:"enfeite",e:"🔔",f:1,a:["sininho","sinos","sino de natal","sino de belem"],d:["Na igrejinha do interior, chama o povo pra Missa do Galo.", "Tem língua, mas quem faz ele falar é o balanço.", "No shopping, aparece dourado e com laço vermelho.", "O pequenininho faz blim quando a porta da loja abre."],c:[
+  "Tem boca, mas não come. Tem língua, mas não fala.",
+  "Em cidades antigas, avisava a hora pra todo mundo.",
+  "É oco por dentro.",
+  "Geralmente é dourado ou prateado.",
+  "Tem uma pecinha solta lá dentro, chamada badalo.",
+  "Faz barulho quando balança. A igreja tem um bem grande na torre.",
+  "Blém, blém, blém!"]},
+ {n:"Bola de árvore",k:"enfeite",e:"🔴",f:1,a:["bola","bolinha","bolas","bola de natal","bolinha de natal","bola de arvore de natal","bolinha de arvore","enfeite de bola"],d:["Na loja de 1,99, vem em kit de 12 com cores que não combinam.", "Mostra a sala inteira, só que torta e esticada.", "É o primeiro alvo do gato quando a árvore fica pronta.", "Fica pendurada pelo ganchinho num galho."],c:[
+  "Reflete a sala inteira, só que torta.",
+  "Gato adora derrubar.",
+  "Pode ser de vidro ou de plástico.",
+  "As de vidro quebram fácil se caírem no chão.",
+  "Tem um ganchinho em cima pra pendurar.",
+  "Vem em caixas com várias, todas brilhantes e coloridas.",
+  "É redonda e fica pendurada nos galhos da árvore."]},
+ {n:"Rena",k:"ser",e:"🦌",f:1,a:["renas"],d:["No Brasil, só aparece no shopping, feita de arame e luzinhas.", "Uma delas ficou famosa por causa do nariz.", "Tanto o macho quanto a fêmea têm chifres.", "Trabalha só uma noite por ano, em equipe."],c:[
+  "Tanto o macho quanto a fêmea têm uma coisa grande na cabeça.",
+  "Come musgo e líquen.",
+  "Vive em lugares muito frios.",
+  "Tem chifres grandes e cheios de galhos.",
+  "É parente do veado e do alce.",
+  "Trabalha em equipe numa única noite do ano.",
+  "Puxa o trenó do Papai Noel."]},
+ {n:"Estrela",k:"enfeite",e:"⭐",f:1,a:["estrela de belem","estrela de natal","estrelinha","estrela guia"],d:["Na Folia de Reis, vai na frente mostrando o caminho.", "Vira disputa: quem sobe na escada pra colocar.", "O Sol é uma delas.", "Guiou três visitantes vindos do Oriente."],c:[
+  "Pode ser cadente, do mar ou de cinema.",
+  "O Sol é uma delas.",
+  "Tem pontas.",
+  "Brilha, de verdade ou de enfeite.",
+  "Segundo a história, uma delas guiou os Reis Magos.",
+  "Fica no lugar mais alto da árvore.",
+  "No céu, aparece à noite junto com a Lua."]},
+ {n:"Árvore de Natal",k:"enfeite",e:"🎄",f:1,a:["arvore","pinheiro","pinheirinho","arvore de natal","arvorezinha"],d:["No Rio, já teve uma gigante boiando na Lagoa Rodrigo de Freitas.", "Tem versão brasileira feita de garrafa PET.", "Muita família monta no dia 8 de dezembro.", "Os presentes ficam esperando embaixo dela."],c:[
+  "Continua verde no inverno, quando as outras ficam peladas.",
+  "Deixa a sala mais apertada durante um mês inteiro.",
+  "Pode ser de verdade ou de plástico.",
+  "Montar costuma ser um programa da família inteira.",
+  "É verde e tem formato de cone.",
+  "Os presentes ficam embaixo dela.",
+  "Recebe bolas, pisca-pisca e uma estrela no topo."]},
+ {n:"Peru",k:"comida",e:"🦃",f:1,a:["peru de natal","peru assado"],d:["Muita família troca por outra ave que é nome de marca.", "Vem com um pino que pula quando está assado.", "No sítio, faz glu-glu e incha o pescoço.", "Tem o mesmo nome de um vizinho do Brasil que fala espanhol."],c:[
+  "Tem uma pele vermelha pendurada no pescoço.",
+  "Às vezes vem com um termômetro que pula quando está pronto.",
+  "É servido na ceia.",
+  "Vai ao forno por horas.",
+  "Muita gente disputa a coxa.",
+  "Vivo, é uma ave que faz glu-glu.",
+  "Tem o mesmo nome de um país da América do Sul."]},
+ {n:"Presente",k:"coisa",e:"🎁",f:1,a:["presentes","embrulho","pacote","caixa de presente","presentinho","mimo"],d:["O 13º salário costuma ir quase todo pra isso.", "Nas lojas de dezembro, tem fila só pra embrulhar.", "Tem gente que sacode pra adivinhar o que tem dentro.", "Fica debaixo da árvore até a meia-noite."],c:[
+  "Às vezes a cara de quem recebe vale mais do que ele.",
+  "Tem gente que sacode pra tentar adivinhar.",
+  "Ninguém deveria saber o que tem dentro.",
+  "Vem coberto de papel colorido.",
+  "Às vezes tem laço e um cartãozinho com o nome.",
+  "No amigo secreto, cada um ganha um.",
+  "O Papai Noel distribui muitos na noite de Natal."]},
+ {n:"Gorro do Papai Noel",k:"coisa",e:"🎅",f:1,a:["gorro","gorrinho","touca","toca","gorro de natal","gorro de papai noel","chapeu do papai noel","chapeu de papai noel","chapeu"],d:["Faz 35 graus e mesmo assim o pessoal do caixa do mercado usa.", "Vira enfeite até de cachorro e de garrafa.", "Tem um pompom na ponta que fica balançando.", "É vermelho com a barra branca."],c:[
+  "Faz calor em dezembro no Brasil, e mesmo assim tem gente usando.",
+  "No Natal, enfeita até cachorro.",
+  "Você usa na cabeça.",
+  "É vermelho com uma faixa branca embaixo.",
+  "Tem um pompom branco na ponta.",
+  "É molenga e a ponta cai pro lado.",
+  "Faz parte da roupa do bom velhinho."]},
+ {n:"Trenó",k:"coisa",e:"🛷",f:1,a:["treno","treno do papai noel"],d:["No Brasil, só aparece em vitrine, porque falta o principal pra ele andar.", "Não tem roda nenhuma.", "Tem dois esquis compridos embaixo.", "É puxado por animais com chifres."],c:[
+  "Transforma uma montanha num brinquedo.",
+  "Embaixo tem duas lâminas compridas.",
+  "É um meio de transporte.",
+  "Não tem rodas.",
+  "Desliza muito bem na neve.",
+  "Precisa de animais pra puxar.",
+  "O Papai Noel viaja nele carregado de presentes."]},
+ {n:"Bengala doce",k:"comida",e:"🍬",f:1,a:["bengala","bengalinha","bengala de natal","bengala de doce","bengalinha doce","doce de bengala","bala bengala","bengala de acucar"],d:["Aqui é mais enfeite do que doce: pouca gente come de verdade.", "Fica grudenta no calor do verão brasileiro.", "Tem gosto de hortelã.", "De cabeça pra baixo, vira um J listrado."],c:[
+  "Se morder, faz barulho de crocante.",
+  "Fica grudenta se esquecer no calor.",
+  "É de comer.",
+  "É listrada de vermelho e branco.",
+  "Muitas vezes tem sabor de hortelã.",
+  "Também vira enfeite pendurado na árvore.",
+  "Tem formato de J, igual a um cajado."]},
+ {n:"Rabanada",k:"comida",e:"🍞",a:["rabanadas","fatia dourada","torrada francesa"],d:["Os portugueses trouxeram, e virou café da manhã do dia 25.", "Nas padarias, aparece em dezembro e some em janeiro.", "Começa a vida como pão francês amanhecido.", "Toma banho de leite, depois de ovo, e termina na canela."],c:[
+  "Nasceu pra aproveitar o que ia sobrar.",
+  "Primeiro toma um banho, depois toma outro.",
+  "Começa a vida como pão amanhecido.",
+  "Molha no leite, passa no ovo e vai pra fritura.",
+  "Termina coberta de açúcar e canela.",
+  "É uma das sobremesas mais tradicionais da ceia brasileira.",
+  "Fatia de pão frita e doce, que muita gente só come no Natal."]},
+ {n:"Vela",k:"enfeite",e:"🕯️",a:["velas","velinha"],d:["Quando cai a luz na tempestade de verão, todo mundo procura uma.", "Quanto mais trabalha, menor fica.", "Tem pavio.", "Fica acesa na mesa da ceia ou perto do presépio."],c:[
+  "Quanto mais trabalha, menor fica.",
+  "Chora sem estar triste.",
+  "Tem pavio.",
+  "É feita de cera ou parafina.",
+  "Salva a noite quando acaba a luz.",
+  "Fica acesa na mesa da ceia.",
+  "Também aparece no bolo de aniversário, pra soprar."]},
+ {n:"Anjo",k:"ser",e:"👼",a:["anjinho","anjos","querubim","anjo da guarda"],d:["Tem gente que coloca no topo da árvore no lugar da estrela.", "No presépio, costuma ficar pendurado lá no alto.", "O ditado diz que todo mundo tem um da guarda.", "Tem auréola e asas."],c:[
+  "Dizem que cada pessoa tem um que a protege.",
+  "Nas pinturas antigas, aparece tocando harpa.",
+  "Tem auréola.",
+  "Tem asas, mas não é passarinho.",
+  "No presépio, costuma ficar no alto.",
+  "Avisou os pastores que Jesus tinha nascido.",
+  "É como se chama criança comportada: um ___."]},
+ {n:"Boneco de neve",k:"ser",e:"⛄",a:["boneco","boneco de gelo","bonequinho de neve"],d:["No Brasil, o mais perto disso é feito de algodão ou de isopor.", "Some quando o tempo esquenta.", "O nariz é uma cenoura.", "É feito de bolas empilhadas."],c:[
+  "Nasce no frio e some quando o tempo esquenta.",
+  "Não tem pernas e não sai do lugar.",
+  "É feito de bolas, uma em cima da outra.",
+  "Usa cachecol e às vezes chapéu.",
+  "O nariz costuma ser uma cenoura.",
+  "Os olhos e os botões são de carvão ou pedrinhas.",
+  "É o que as crianças fazem quando neva."]},
+ {n:"Lareira",k:"coisa",e:"🔥",a:["lareiras"],c:[
+  "Fica parada, mas tem uma saída lá no telhado.",
+  "Pede lenha pra funcionar.",
+  "É feita de tijolo ou pedra.",
+  "Esquenta a sala nos lugares frios.",
+  "É perto dela que se penduram as meias.",
+  "O Papai Noel desce pela chaminé e sai nela.",
+  "É o lugar com fogo dentro de casa, pra se aquecer."]},
+ {n:"Visco",k:"enfeite",e:"🌿",a:["visgo","visco de natal","mistletoe"],c:[
+  "Vive grudado em outra planta, pegando carona.",
+  "Os druidas achavam que era sagrado.",
+  "Tem frutinhas brancas.",
+  "É pendurado no teto ou no batente da porta.",
+  "Aparece muito nos filmes de Natal americanos.",
+  "Segundo a tradição, quem para embaixo dele ganha um beijo.",
+  "É o raminho verde que serve de desculpa pra beijar no Natal."]},
+ {n:"Cartão de Natal",k:"coisa",e:"✉️",a:["cartao de natal","cartao natalino","cartoes de natal"],d:["Antes do WhatsApp, a gente mandava pelos Correios.", "Hoje virou figurinha e áudio de bom dia.", "Muita empresa ainda manda um pros clientes.", "Vem dobrado, com Boas Festas escrito na frente."],c:[
+  "Antes do celular, chegava aos montes pelo correio.",
+  "Vem dobrado ao meio.",
+  "Tem uma figura na frente e espaço pra escrever dentro.",
+  "Muita gente deixa em cima da estante.",
+  "Leva votos de boas festas e feliz ano novo.",
+  "Vai dentro de um envelope.",
+  "É um cartão de papel mandado pra alguém no Natal."]},
+ {n:"Laço",k:"enfeite",e:"🎀",a:["laco","fita","lacinho","laco de fita"],d:["A moça da loja faz em três segundos, e você em vinte minutos.", "Tem duas orelhas, mas não escuta.", "Se puxar a ponta certa, desmancha.", "Fica em cima do embrulho, feito de fita."],c:[
+  "Se puxar a ponta certa, desmancha todo.",
+  "Tem duas orelhas, mas não ouve.",
+  "É feito de fita.",
+  "Também enfeita o cabelo.",
+  "Vai na guirlanda ou na ponta da árvore.",
+  "É a última coisa que se coloca no embrulho.",
+  "É o nó bonito em cima do presente."]},
+ {n:"Biscoito de gengibre",k:"comida",e:"🍪",a:["biscoito","bolacha de gengibre","biscoito de natal","boneco de gengibre","homem biscoito","gingerbread"],c:[
+  "Às vezes vira até uma casinha inteira.",
+  "Tem um tempero que esquenta a boca.",
+  "É assado no forno.",
+  "É decorado com glacê branco.",
+  "Muitas vezes tem formato de bonequinho.",
+  "Leva uma raiz que também vai no chá contra gripe.",
+  "Biscoito em forma de boneco, temperado com gengibre."]},
+ {n:"Chaminé",k:"coisa",e:"🏠",a:["chamine","chamines"],c:[
+  "Fica lá em cima, olhando o céu o dia todo.",
+  "Por ela sai o que ninguém quer dentro de casa.",
+  "É um tubo largo, de tijolo ou de metal.",
+  "Solta fumaça.",
+  "Fica no telhado das casas com lareira.",
+  "Segundo a lenda, é a porta de entrada do Papai Noel.",
+  "Quem fuma demais, dizem que fuma igual a uma delas."]},
+ {n:"Saco de presentes",k:"coisa",e:"🛍️",a:["saco","saco do papai noel","saco de presente","sacola","sacolao","saco vermelho"],d:["No shopping, fica do lado do trono, cheio de caixa vazia.", "Vai nas costas e parece não ter fundo.", "A boca fecha com um cordão.", "O bom velhinho carrega nele tudo o que vai entregar."],c:[
+  "Cabe muito mais do que parece.",
+  "É levado nas costas.",
+  "É de pano, vermelho ou marrom.",
+  "A boca fecha com um cordão.",
+  "Viaja de trenó pelo mundo inteiro numa noite.",
+  "O Papai Noel carrega nele todos os presentes.",
+  "É um saco grande de pano, cheio de presentes."]},
+ {n:"Castanha",k:"comida",e:"🌰",a:["castanhas","castanha do para","castanha de caju","castanha portuguesa"],d:["Uma delas leva o nome de um estado da região Norte.", "Em dezembro, aparece em saquinhos junto com nozes e avelãs.", "Tem casca dura e precisa de ferramenta pra abrir.", "Tem uma que é do caju."],c:[
+  "Tem casca dura e precisa de força ou de ferramenta.",
+  "Uma das mais famosas vem de uma árvore gigante da Amazônia.",
+  "Aparece nas cestas de fim de ano, misturada com outras.",
+  "Tem quem abra com um quebra-nozes.",
+  "Vai na farofa, no pavê e no bolo.",
+  "É um fruto seco, marrom e crocante.",
+  "A mais famosa do Brasil leva o nome de um estado: do Pará."]},
+ {n:"Uva-passa",k:"comida",e:"🍇",a:["uva passa","uvas passas","passas","passa","uva seca"],d:["É a maior polêmica do arroz da ceia.", "Tem quem cate uma por uma do prato com o garfo.", "Já foi gorda e suculenta.", "É uma fruta que secou."],c:[
+  "Muita gente fica brava quando encontra ela no prato.",
+  "Já foi gorda e suculenta.",
+  "É docinha e toda enrugada.",
+  "Aparece no arroz, na farofa e no panetone.",
+  "É uma fruta que secou ao sol.",
+  "Tem gente que separa todas com o garfo.",
+  "É a uva seca."]},
+ {n:"Tender",k:"comida",e:"🍖",a:["presunto tender","tender bolinha","tender assado"],d:["O nome é em inglês, mas é estrela da ceia brasileira.", "Vem enfeitado com cravos espetados.", "Às vezes leva rodelas de abacaxi e calda por cima.", "É um presunto defumado e redondinho."],c:[
+  "O nome é em inglês, mas é estrela da ceia brasileira.",
+  "Vem de um animal que faz oinc.",
+  "Costuma ser enfeitado com cravos espetados.",
+  "Às vezes leva rodelas de abacaxi por cima.",
+  "É um presunto defumado.",
+  "Divide o centro da mesa com o peru.",
+  "É o presunto assado e brilhante da ceia, que rima com 'vender'."]},
+ {n:"Farofa",k:"comida",e:"🥣",a:["farofa de natal","farofinha"],d:["Tem a receita da mãe, da sogra e da avó, e todas juram que é a certa.", "Se derrubar, vai parar na mesa inteira.", "Pode ter bacon, ovo, banana ou passas.", "A base é farinha de mandioca torrada."],c:[
+  "Faz barulhinho quando mastiga.",
+  "Se cair, se espalha pela mesa inteira.",
+  "É soltinha e amarelada.",
+  "A base é farinha torrada.",
+  "Pode levar bacon, ovo, banana ou passas.",
+  "Acompanha o peru e o tender.",
+  "Farinha temperada que não falta no prato do brasileiro."]},
+ {n:"Pavê",k:"comida",e:"🍰",a:["pave"],d:["Rende a piada do tio que todo mundo já ouviu.", "Fica na geladeira desde a tarde do dia 24.", "É montado em camadas, numa travessa de vidro.", "Leva biscoito champanhe molhado no leite."],c:[
+  "Rende uma piada que todo tio repete.",
+  "Fica na geladeira desde cedo.",
+  "É montado em camadas.",
+  "Leva biscoito molhado no leite.",
+  "Tem creme e às vezes chocolate ou pêssego.",
+  "É a sobremesa servida em travessa de vidro.",
+  "É pra ver ou pra comer?"]},
+ {n:"Chocolate quente",k:"comida",e:"☕",a:["chocolate","chocolatinho quente","achocolatado"],d:["No Natal brasileiro, só faz sentido em Gramado ou Campos do Jordão.", "Pode vir com marshmallow boiando.", "Vai numa caneca, porque a xícara é pequena.", "É feito com leite e cacau."],c:[
+  "Esquenta as mãos antes de esquentar a barriga.",
+  "Às vezes vem com marshmallow boiando.",
+  "Bebe-se numa caneca.",
+  "É feito com leite.",
+  "É marrom e cremoso.",
+  "É a bebida do Natal de filme, com neve lá fora.",
+  "É chocolate pra beber, bem quentinho."]},
+ {n:"Quebra-nozes",k:"coisa",e:"💂",a:["quebra nozes","quebranozes","soldadinho","soldadinho de madeira"],c:[
+  "Tem a boca grande e o queixo forte.",
+  "Ganhou um balé famoso.",
+  "Muitas vezes parece um soldadinho de madeira.",
+  "Abre e fecha o queixo com uma alavanca.",
+  "Fica na estante como enfeite de Natal.",
+  "Serve pra abrir castanha e noz.",
+  "O nome diz exatamente o que ele faz com as nozes."]},
+ {n:"Floco de neve",k:"enfeite",e:"❄️",f:1,a:["neve","flocos de neve","floco","floquinho de neve"],d:["Aparece de verdade só em algumas cidades da serra do Sul, e vira notícia.", "Na decoração brasileira, é de isopor ou de papel recortado.", "Dizem que não existem dois iguais.", "Tem seis pontas."],c:[
+  "Dizem que não existem dois iguais.",
+  "Tem seis pontas.",
+  "Cai do céu bem devagar.",
+  "É branco e gelado.",
+  "Derrete na palma da mão.",
+  "Vira enfeite de janela mesmo no calor do Brasil.",
+  "É o pedacinho de neve que cai quando faz muito frio."]},
+ {n:"Pinha",k:"enfeite",e:"🌲",a:["pinhas","pinha de natal"],d:["No Paraná, a da araucária vem cheia de pinhão.", "Abre quando seca e fecha quando molha.", "Pintada de dourado, vira enfeite de mesa.", "É marrom, cheia de escamas e tem formato de cone."],c:[
+  "Cai de uma árvore, mas não é fruta.",
+  "Abre quando o tempo seca e fecha quando umedece.",
+  "É marrom e cheia de escamas.",
+  "Lá dentro guardava sementes.",
+  "Às vezes vem pintada de dourado ou com neve falsa.",
+  "Enfeita guirlandas e arranjos de mesa.",
+  "Vem do pinheiro e tem formato de cone."]},
+ {n:"Papel de presente",k:"coisa",e:"📜",a:["papel","papel de embrulho","papel de presentes","papel pra presente"],d:["Tem quem guarde, dobradinho, pra usar no ano seguinte.", "Dura só até alguém ficar curioso.", "Precisa de tesoura e fita adesiva.", "É rasgado com vontade na hora da troca."],c:[
+  "Vive pouco: dura só até alguém ficar curioso.",
+  "Tem gente que guarda pra usar de novo.",
+  "Vem em rolo ou em folhas grandes.",
+  "Precisa de tesoura e fita adesiva.",
+  "É estampado e colorido.",
+  "É rasgado com vontade na hora da troca.",
+  "É o papel usado pra embrulhar o presente."]},
+ {n:"Calendário do Advento",k:"coisa",e:"📅",a:["calendario do advento","calendario","calendario de natal","calendario de advento"],c:[
+  "Conta os dias, mas só até uma data.",
+  "Tem várias portinhas numeradas.",
+  "Atrás de cada portinha tem uma surpresa.",
+  "Muitas vezes vem com chocolatinhos.",
+  "Começa no dia 1º de dezembro.",
+  "A última portinha é aberta no dia 24 ou 25.",
+  "É o calendário que faz a contagem regressiva pro Natal."]},
+ {n:"Espumante",k:"comida",e:"🍾",a:["champanhe","champagne","champanha","sidra","cidra","espumantes"],d:["Tem gente que guarda a rolha de lembrança.", "A serra gaúcha é famosa por fazer o nosso.", "Tem bolinhas que sobem sem parar.", "Estoura à meia-noite e vai em taça comprida."],c:[
+  "Ao abrir, pode acertar alguém.",
+  "Tem bolinhas que sobem sem parar.",
+  "Vem numa garrafa de vidro grossa, com rolha.",
+  "Vai numa taça comprida e fina.",
+  "Muita gente estoura à meia-noite.",
+  "Chacoalhado, vira chuveiro de comemoração.",
+  "É a bebida borbulhante do brinde de fim de ano."]},
+ {n:"Bota do Papai Noel",k:"coisa",e:"👢",f:1,a:["bota","botas do papai noel","bota de papai noel","botina"],d:["No calor de dezembro, o Papai Noel do shopping sofre com ela.", "Tem cano alto e é preta.", "Combina com o cinto de fivela.", "Nos desenhos, deixa pegadas de fuligem na sala."],c:[
+  "Anda na neve sem molhar o pé.",
+  "Tem cano alto.",
+  "É preta e brilhante.",
+  "Deixa pegadas de fuligem perto da lareira.",
+  "Combina com o cinto de fivela.",
+  "O bom velhinho usa um par dela.",
+  "É o calçado preto do Papai Noel."]},
+ {n:"Cesta de Natal",k:"comida",e:"🧺",a:["cesta","cesta natalina","cesta de fim de ano","cestinha de natal"],d:["Junto com o 13º, é o que muito funcionário espera em dezembro.", "Vem embrulhada em papel celofane.", "Tem palha ou papel picado no fundo.", "Vem com panetone, castanhas e às vezes um vinho."],c:[
+  "Muita empresa dá uma pros funcionários.",
+  "Chega embrulhada em papel transparente.",
+  "Tem palha ou papel picado no fundo.",
+  "Vem com panetone, castanhas e às vezes vinho.",
+  "É cheia de coisas de comer.",
+  "Tem alça pra carregar.",
+  "É a cesta recheada de delícias pra ceia."]},
+ {n:"Fogos de artifício",k:"coisa",e:"🎆",a:["fogos", "fogos de artificio", "rojao", "foguete", "foguetorio", "fogo de artificio"],d:["Quando começa, o cachorro da casa se esconde debaixo da cama.", "Tem quem compre só pra soltar o de 12 tiros.", "Deixa cheiro de pólvora no ar.", "Pinta o céu da praia à meia-noite."],c:["Faz barulho e assusta cachorro.", "Explode lá no alto.", "Deixa cheiro de pólvora no ar.", "Enche o céu de cores.", "Copacabana é famosa pelo show que faz com eles."]},
+ {n:"Romã",k:"comida",e:"🍎",a:["roma", "romas"],d:["No dia 6 de janeiro, tem quem coma três sementes e faça um pedido.", "As sementes vão pra carteira, embrulhadas num papelzinho.", "Tem uma coroinha em cima.", "Por dentro é cheia de sementinhas vermelhas."],c:["É uma fruta, mas ninguém come a casca.", "Por dentro tem centenas de sementinhas vermelhas.", "Tem uma coroinha em cima.", "Muita gente guarda as sementes na carteira.", "Dizem que traz dinheiro no Dia de Reis."]},
+ {n:"Bacalhau",k:"comida",e:"🐟",a:["bacalhoada", "bacalhau assado"],d:["Herança portuguesa, aparece na ceia de muita família brasileira.", "Antes de cozinhar, fica de molho trocando a água.", "No mercado, fica empilhado seco e salgado.", "Vira bolinho, e no forno vira uma palavra terminada em ada."],c:["Vem de mares bem gelados, longe do Brasil.", "Chega aqui seco e cheio de sal.", "Precisa ficar de molho na água por um ou dois dias.", "Vai ao forno com batata, azeite e azeitona.", "É o peixe preferido dos portugueses."]},
+ {n:"Salpicão",k:"comida",e:"🥗",a:["salpicao", "salada de frango", "salpicao de frango"],d:["Tem quem jure que leva uva-passa, e quem jure que nunca.", "Fica na geladeira até a hora da ceia.", "Leva maionese e frango desfiado.", "Termina coberto de batata palha."],c:["É servido frio.", "Leva maionese.", "Tem frango desfiado.", "Por cima vai batata palha.", "É a salada que não falta na ceia brasileira."]},
+ {n:"Pernil",k:"comida",e:"🍖",a:["pernil assado", "pernil de porco", "pernil suino"],d:["Rende sanduíche por três dias depois da ceia.", "Fica marinando na véspera, com alho e vinho.", "É a perna de trás de um animal que faz oinc.", "Sai do forno com a pele pururuca."],c:["Vem de um animal que faz oinc.", "É uma parte da perna.", "Fica temperado de um dia pro outro.", "Assa por horas no forno.", "Divide a mesa com o peru e o tender."]},
+ {n:"Ventilador",k:"coisa",e:"🌀",a:["ventilador de teto", "ventilador de chao", "ventilador de mesa"],d:["No Natal daqui, trabalha mais do que o Papai Noel.", "Tem velocidade 1, 2 e 3, mas todo mundo usa no 3.", "Pode ficar no teto ou no chão.", "Gira as hélices pra espantar o calor."],c:["Tem hélices.", "Tem velocidade 1, 2 e 3.", "Faz um ventinho.", "Fica ligado a noite toda no verão.", "Na ceia brasileira, é tão importante quanto a comida."]},
+ {n:"Carta pro Papai Noel",k:"coisa",e:"📝",a:["carta", "cartinha", "carta do papai noel", "cartinha pro papai noel", "carta para o papai noel", "cartinha do papai noel"],d:["Os Correios têm uma campanha em que adultos adotam uma.", "Costuma ter letra de criança e um desenho.", "Pede bicicleta, boneca ou videogame.", "Vai endereçada ao Polo Norte."],c:["Muitas vezes tem erro de português e letra caprichada.", "É escrita por criança.", "Tem uma lista de pedidos.", "Os Correios fazem campanha pra adotar uma.", "Vai endereçada ao Polo Norte."]},
+ {n:"Pudim",k:"comida",e:"🍮",a:["pudim de leite", "pudim de leite condensado", "pudinzinho"],d:["Tem gente que julga a cozinheira pelos furinhos dele.", "Sai da forma de cabeça pra baixo.", "Tem um buraco no meio.", "Leva leite condensado e calda de caramelo."],c:["Tem um furo no meio.", "Vai numa forma redonda.", "Leva leite condensado.", "Tem calda de caramelo por cima.", "Treme quando sai da forma."]},
+ {n:"Folia de Reis",k:"coisa",e:"🎻",a:["folia", "reisado", "terno de reis", "folia dos reis"],d:["Tem palhaço mascarado que não pode passar por cima de cruz.", "Passa de casa em casa pedindo pouso e comida.", "Viola, sanfona e bandeira vão na frente.", "Celebra os três reis que visitaram o Menino."],c:["Acontece entre o Natal e o dia 6 de janeiro.", "Tem música com viola e sanfona.", "Vai de casa em casa.", "Tem bandeira e palhaços mascarados.", "Homenageia os três Reis Magos."]},
+ {n:"Amigo secreto",k:"coisa",e:"🤫",a:["amigo oculto", "amigo invisivel", "amigo secreto de natal"],d:["Sempre tem alguém que tira o próprio nome no sorteio.", "Em algumas regiões chamam de oculto.", "Tem um valor máximo combinado que ninguém respeita.", "A revelação começa assim: o meu é uma pessoa muito..."],c:["Começa com papelzinhos dobrados.", "Ninguém pode contar quem tirou.", "Tem um valor combinado.", "Cada um dá e recebe um presente.", "No fim, cada um descreve quem tirou."]},
+ {n:"Papai Noel",k:"ser",e:"🎅",a:["noel", "bom velhinho", "papai noel", "santa claus"],d:["No Brasil, chega de helicóptero no estádio ou no shopping.", "Sofre de calor com roupa de veludo em dezembro.", "Tem quem jure que ele desce pela chaminé, mesmo sem chaminé.", "Ri fazendo ho ho ho."],c:["Trabalha uma noite por ano.", "Tem barba branca e comprida.", "Mora no Polo Norte.", "Ri fazendo ho ho ho.", "Entrega presentes num trenó."]},
+ {n:"Lentilha",k:"comida",e:"🫘",a:["lentilhas"],d:["Na virada, tem quem coma uma colherada pra chamar dinheiro.", "Parece um feijão achatado.", "É pequena e redondinha.", "Vai em salada fria ou em sopa."],c:["É um grão pequeno e redondinho.", "Parece um feijão achatado.", "Vai em sopa ou salada.", "Pode ser marrom, verde ou vermelha.", "Dizem que comer na virada do ano traz dinheiro."]}
+];
+const LV={
+ facil:{nome:"Fácil",from:2,n:5,mult:1,pick:true,opts:4,swap:false,easy:true,time:0,pen:0,tol:1,hint:"5 pistas e objetos mais conhecidos. Vale 1 ponto por pista que sobrar."},
+ medio:{nome:"Médio",from:0,n:5,mult:2,pick:true,opts:4,swap:true,easy:false,time:0,pen:0,tol:1,hint:"Pistas bem mais vagas e mais de 50 objetos. As opções são parecidas entre si. Pontos em dobro."},
+ dificil:{nome:"Difícil",from:0,n:4,mult:3,pick:true,opts:6,swap:true,easy:false,dif:true,time:30,pen:1,tol:0,hint:"Pistas próprias, com cara de Natal brasileiro. Só 4 pistas, 30 segundos, 6 opções parecidas e cada erro tira 1 ponto. Pontos em triplo."}
+};
+const ROUNDS=10,LOCAL_ROUNDS=12;
+const $=i=>document.getElementById(i);
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(o|a|os|as|um|uma|uns|umas|e|eh)\b/g," ").replace(/\s+/g," ").trim();
+const squash=s=>s.replace(/ /g,"");
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function isRight(guess,o,tol=1){
+ const g=squash(norm(guess));if(!g)return false;
+ const keys=[o.n,...o.a].map(k=>squash(norm(k)));
+ return keys.some(k=>k===g||(tol&&k.length>=5&&lev(g,k)<=(k.length>=9?2:1))||(!tol&&k.length>=7&&lev(g,k)<=1));
+}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pool=lv=>OBJ.map((o,i)=>i).filter(i=>LV[lv].dif?!!OBJ[i].d:(!LV[lv].easy||OBJ[i].f));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const cleanName=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,16);
+
+let pid=ls.get("natal-pid");
+if(!pid){pid=Math.random().toString(36).slice(2,12);ls.set("natal-pid",pid)}
+
+let S={view:"start",level:"facil",mode:"type",play:"solo"};
+let timerId=null;
+
+/* ---------- jogo ---------- */
+function L(){return LV[S.level]}
+function canPick(){return L().pick&&S.mode==="pick"}
+function totalRounds(){return S.play==="local"?LOCAL_ROUNDS:ROUNDS}
+function maxScore(){return L().n*L().mult*(S.play==="local"?LOCAL_ROUNDS/2:ROUNDS)}
+function clues(o){const a=L().dif&&o.d?o.d.slice(0,L().n):o.c.slice(L().from,L().from+L().n);if(S.swap)[a[0],a[1]]=[a[1],a[0]];return a}
+function cur(){return OBJ[S.order[S.r]]}
+function worth(){return Math.max(0,L().n+1-S.shown-L().pen*S.wrongs)*L().mult}
+
+function newOrder(lv,n){return shuffle(pool(lv)).slice(0,n)}
+function beginGame(order){
+ Object.assign(S,{order,r:0,score:0,results:[]});
+ if(S.play==="local")S.local.scores=[0,0];
+ startRound();
+}
+function startRound(){
+ const idx=S.order[S.r],lvPool=pool(S.level);
+ S.shown=1;S.wrongs=0;S.out=[];S.msg="";S.msgNo=false;
+ S.swap=L().swap&&Math.random()<.5;
+ const same=lvPool.filter(i=>i!==idx&&(L().easy||OBJ[i].k===OBJ[idx].k)),rest=lvPool.filter(i=>i!==idx&&!same.includes(i));
+ S.opts=shuffle([idx,...[...shuffle(same),...shuffle(rest)].slice(0,L().opts-1)]);
+ S.timeLeft=L().time;
+ S.view="play";render();startTimer();
+ if(!canPick())setTimeout(()=>{try{$("ans").focus({preventScroll:true})}catch(e){}},50);
+}
+function startTimer(){
+ clearInterval(timerId);timerId=null;
+ if(!L().time||S.view!=="play")return;
+ timerId=setInterval(()=>{
+  if(S.view!=="play"){clearInterval(timerId);return}
+  S.timeLeft--;drawTimer();
+  if(S.timeLeft<=0){clearInterval(timerId);S.timeUp=true;finish(false)}
+ },1000);
+}
+function drawTimer(){
+ const t=L().time;$("timer").hidden=!t;if(!t)return;
+ $("timeBar").style.width=Math.max(0,S.timeLeft/t*100)+"%";
+ $("timer").classList.toggle("low",S.timeLeft<=10);
+}
+function wrong(text){
+ S.msg=text;S.msgNo=true;S.wrongs++;
+ const card=$("card");card.classList.remove("shake");void card.offsetWidth;card.classList.add("shake");
+ if(S.shown>=L().n){finish(false);return}
+ S.shown++;render();
+}
+function finish(ok){
+ clearInterval(timerId);timerId=null;
+ const pts=ok?worth():0;
+ S.score+=pts;S.results.push({i:S.order[S.r],pts});
+ if(S.play==="local")S.local.scores[S.r%2]+=pts;
+ S.last={ok,pts,time:!!S.timeUp};S.timeUp=false;S.view="rev";render();
+ if(S.play==="sala")pushMe();
+ try{$("r-next").focus({preventScroll:true})}catch(e){}
+}
+function guess(v){
+ if(S.view!=="play"||!v.trim())return;
+ if(isRight(v,cur(),L().tol))finish(true);
+ else wrong("Não é “"+v.trim()+"”."+(S.shown<L().n?" Mais uma pista!":""));
+}
+function pick(i){
+ if(S.view!=="play")return;
+ if(i===S.order[S.r])finish(true);
+ else{S.out.push(i);wrong("Não é "+OBJ[i].n.toLowerCase()+"."+(S.shown<L().n?" Mais uma pista!":""))}
+}
+function nextRound(){
+ S.r++;
+ if(S.r>=totalRounds()){
+  if(S.play==="solo"){const k="natal-best-"+S.level;if(S.score>(+ls.get(k)||0))ls.set(k,S.score)}
+  S.view="end";render();window.scrollTo(0,0);if(S.play==="sala")pushMe();return;
+ }
+ startRound();window.scrollTo(0,0);
+}
+const titleFor=p=>p>=.84?"Você é o próprio Papai Noel!":p>=.64?"Espírito natalino de sobra!":p>=.44?"Mandou bem, duende!":p>=.24?"Tá aquecendo, igual chocolate quente.":"O Grinch ganharia de você... bora de novo?";
+
+/* ---------- salas ---------- */
+let db=null,roomUnsub=null,playersUnsub=null,players=[],roomDoc=null,writeQ=Promise.resolve(),lastPush="";
+const PREFIX="adivinha-natal-br-",NO_DB="Não consegui ligar as salas neste aparelho. Vocês podem revezar no mesmo celular enquanto isso.";
+let peer=null,hostConns=[],guestConn=null;
+function loadPeer(){
+ if(window.Peer)return Promise.resolve(true);
+ const srcs=["https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js","https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"];
+ return srcs.reduce((p,src)=>p.then(ok=>ok||new Promise(r=>{const s=document.createElement("script");s.src=src;s.onload=()=>r(!!window.Peer);s.onerror=()=>r(false);document.head.appendChild(s)})),Promise.resolve(false));
+}
+function withTimeout(p,ms,msg){return Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:"timeout",message:msg}),ms))])}
+function openPeer(id){
+ return new Promise((res,rej)=>{
+  const p=id?new Peer(id):new Peer();
+  const fail=e=>{p.off&&p.off("open",ok);try{p.destroy()}catch(x){}rej({code:e&&e.type||"erro"})};
+  const ok=()=>{p.off("error",fail);res(p)};
+  p.once("open",ok);p.once("error",fail);
+ });
+}
+function closePeer(){
+ try{guestConn&&guestConn.close()}catch(e){}
+ hostConns.forEach(c=>{try{c.close()}catch(e){}});
+ try{peer&&peer.destroy()}catch(e){}
+ peer=null;guestConn=null;hostConns=[];
+}
+/* banco em memória com a mesma cara do db da página original */
+function makeStore(send){
+ const data=new Map(),subs=new Set();
+ const snap=p=>{const e=data.has(p);return {id:p.split("/").pop(),exists:e,data:()=>e?data.get(p):undefined,metadata:{fromCache:false,hasPendingWrites:false}}};
+ const fire=()=>setTimeout(()=>subs.forEach(s=>{try{s.run()}catch(e){}}),0);
+ const st={
+  data,
+  apply(op,p,d){if(op==="set")data.set(p,d);else if(op==="update"&&data.has(p))data.set(p,{...data.get(p),...d});fire()},
+  load(entries){data.clear();entries.forEach(([k,v])=>data.set(k,v));fire()},
+  dump(){return [...data.entries()]},
+  fail(){subs.forEach(s=>s.err&&s.err({code:"unavailable"}));subs.clear()},
+  doc(p){return {path:p,id:p.split("/").pop(),
+   async get(){return snap(p)},
+   async set(d){d=JSON.parse(JSON.stringify(d));st.apply("set",p,d);send("set",p,d)},
+   async update(d){if(!data.has(p))throw {code:"invalid_argument"};d=JSON.parse(JSON.stringify(d));st.apply("update",p,d);send("update",p,d)},
+   onSnapshot(fn,err){const s={run:()=>fn(snap(p)),err};subs.add(s);setTimeout(s.run,0);return ()=>subs.delete(s)}}},
+  collection(p){const n=p.split("/").length+1;return {onSnapshot(fn,err){const s={run:()=>{const docs=[...data.keys()].filter(k=>k.startsWith(p+"/")&&k.split("/").length===n).sort().map(snap);fn({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]})},err};subs.add(s);setTimeout(s.run,0);return ()=>subs.delete(s)}}}
+ };
+ return st;
+}
+const okPath=p=>typeof p==="string"&&/^salas\/[A-Z]{4}(\/jogadores\/[a-z0-9]{1,20})?$/.test(p);
+function hostDb(){
+ let st;
+ const broadcast=()=>{const m={t:"store",e:st.dump()};hostConns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}})};
+ st=makeStore(()=>broadcast());
+ peer.on("connection",c=>{
+  hostConns.push(c);
+  c.on("open",()=>c.send({t:"store",e:st.dump()}));
+  c.on("data",m=>{
+   if(!m||typeof m!=="object"||!okPath(m.p)||(m.op!=="set"&&m.op!=="update"))return;
+   if(m.p.split("/").length===2)return; /* só quem criou muda a sala */
+   if(!m.d||typeof m.d!=="object")return;
+   const d={name:cleanName(m.d.name),gid:m.d.gid|0,score:Math.max(0,m.d.score|0),r:Math.max(0,m.d.r|0),done:!!m.d.done,at:Date.now()};
+   st.apply("set",m.p,d);broadcast();
+  });
+  c.on("close",()=>{hostConns=hostConns.filter(x=>x!==c)});
+ });
+ peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+ return st;
+}
+function guestDb(conn){
+ const st=makeStore((op,p,d)=>{try{conn.send({op,p,d})}catch(e){}});
+ conn.on("data",m=>{if(m&&m.t==="store"&&Array.isArray(m.e))st.load(m.e.filter(x=>Array.isArray(x)&&okPath(x[0])&&x[1]&&typeof x[1]==="object"))});
+ conn.on("close",()=>{st.fail();if(S.play==="sala")roomErr("")});
+ return st;
+}
+function roomErr(t){$("roomErr").textContent=t||""}
+function setBusy(b){$("create").disabled=b;$("joinBtn").disabled=b}
+function myName(){const n=cleanName($("nameIn").value);if(n)ls.set("natal-name",n);return n}
+function code4(){const L="ABCDEFGHJKLMNPQRSTUVWXYZ";let s="";for(let i=0;i<4;i++)s+=L[Math.random()*L.length|0];return s}
+function rref(code){return db.doc("salas/"+code)}
+function pref(code,id){return db.doc("salas/"+code+"/jogadores/"+id)}
+async function createRoom(){
+ roomErr("");const name=myName();
+ if(!name){roomErr("Escreva seu nome primeiro.");$("nameIn").focus();return}
+ setBusy(true);
+ try{
+  if(!await loadPeer()){roomErr(NO_DB);return}
+  closePeer();let code="";
+  for(let t=0;t<5&&!code;t++){const c=code4();try{peer=await withTimeout(openPeer(PREFIX+c),12000,"tempo");code=c}catch(e){if(e.code!=="unavailable-id")throw e}}
+  if(!code){roomErr("Não consegui criar a sala. Tente de novo.");return}
+  db=hostDb();
+  await rref(code).set({code,level:S.level,status:"espera",gid:0,order:[],host:pid,hostName:name,at:Date.now()});
+  S.room={code,name,host:true,gid:0};S.play="sala";
+  await pref(code,pid).set(meBody());
+  enterRoom();
+ }catch(e){closePeer();roomErr(errText(e))}
+ finally{setBusy(false)}
+}
+async function joinRoom(){
+ roomErr("");const name=myName();
+ const code=$("codeIn").value.toUpperCase().replace(/[^A-Z]/g,"");
+ if(!name){roomErr("Escreva seu nome primeiro.");$("nameIn").focus();return}
+ if(code.length!==4){roomErr("O código da sala tem 4 letras.");$("codeIn").focus();return}
+ setBusy(true);
+ try{
+  if(!await loadPeer()){roomErr(NO_DB);return}
+  closePeer();
+  peer=await withTimeout(openPeer(),12000,"tempo");
+  const conn=peer.connect(PREFIX+code,{reliable:true});
+  const st=guestDb(conn);
+  await withTimeout(new Promise((res,rej)=>{
+   peer.once("error",e=>rej({code:e&&e.type}));
+   conn.once("data",()=>setTimeout(res,0));
+  }),15000,"tempo");
+  guestConn=conn;db=st;
+  const s=await rref(code).get();
+  if(!s.exists){closePeer();roomErr("Não achei a sala "+code+". Confira o código.");return}
+  const d=s.data();
+  S.room={code,name,host:d.host===pid,gid:-1};S.play="sala";S.level=LV[d.level]?d.level:"facil";
+  await pref(code,pid).set(meBody());
+  enterRoom();
+ }catch(e){closePeer();roomErr(e&&e.code==="peer-unavailable"?"Não achei a sala "+code+". Confira o código e se quem criou está com o jogo aberto.":errText(e))}
+ finally{setBusy(false)}
+}
+function errText(e){
+ const c=e&&e.code;
+ if(c==="timeout")return "A conexão demorou demais. Confira a internet dos dois celulares e tente de novo.";
+ if(c==="browser-incompatible")return "Este navegador não aceita salas. Tente pelo Chrome.";
+ return "Não consegui ligar a sala agora. Tente de novo.";
+}
+function meBody(){
+ const g=S.room?S.room.gid:0;
+ const inGame=S.play==="sala"&&S.room&&S.room.gid>0&&["play","rev","end"].includes(S.view);
+ return {name:S.room?S.room.name:"",gid:g,score:inGame?S.score:0,r:inGame?S.results.length:0,done:inGame&&S.view==="end",at:Date.now()};
+}
+function pushMe(){
+ if(!db||!S.room)return;
+ const body=meBody(),key=JSON.stringify({...body,at:0});
+ if(key===lastPush)return;lastPush=key;
+ const ref=pref(S.room.code,pid);
+ writeQ=writeQ.then(()=>ref.set(body)).catch(()=>{});
+}
+function enterRoom(){
+ S.view="lobby";render();
+ const code=S.room.code;
+ if(roomUnsub)roomUnsub();if(playersUnsub)playersUnsub();
+ const tm=setTimeout(()=>{$("lbErr").textContent="A sala está demorando pra responder. Pode ser a internet."},10000);
+ roomUnsub=rref(code).onSnapshot(s=>{
+  if(!s.metadata.fromCache){clearTimeout(tm);$("lbErr").textContent=""}
+  if(!s.exists)return;
+  roomDoc=s.data();onRoom();
+ },()=>{clearTimeout(tm);$("lbErr").textContent="Perdi a conexão com a sala."});
+ playersUnsub=db.collection("salas/"+code+"/jogadores").onSnapshot(q=>{
+  players=q.docs.map(d=>({id:d.id,...d.data()}));renderPeople();
+ },()=>{});
+}
+function onRoom(){
+ if(!S.room||!roomDoc)return;
+ if(LV[roomDoc.level])S.level=roomDoc.level;
+ S.room.host=roomDoc.host===pid;
+ if(roomDoc.status==="jogo"&&Array.isArray(roomDoc.order)&&roomDoc.order.length&&roomDoc.gid!==S.room.gid){
+  S.room.gid=roomDoc.gid;
+  const order=roomDoc.order.filter(i=>Number.isInteger(i)&&OBJ[i]).slice(0,ROUNDS);
+  if(order.length){lastPush="";beginGame(order);pushMe();return}
+ }
+ render();
+}
+async function hostStart(){
+ if(!S.room||!S.room.host||!db)return;
+ $("lbStart").disabled=true;$("again").disabled=true;
+ try{
+  const gid=((roomDoc&&roomDoc.gid)|0)+1;
+  await rref(S.room.code).update({status:"jogo",gid,level:S.level,order:newOrder(S.level,ROUNDS),at:Date.now()});
+ }catch(e){$("lbErr").textContent=errText(e)}
+ finally{$("lbStart").disabled=false;$("again").disabled=false}
+}
+function leaveRoom(){
+ closePeer();
+ if(roomUnsub)roomUnsub();if(playersUnsub)playersUnsub();
+ roomUnsub=playersUnsub=null;players=[];roomDoc=null;
+ S.room=null;S.play="solo";S.view="start";clearInterval(timerId);render();window.scrollTo(0,0);
+}
+function gamePlayers(){
+ const g=S.room?S.room.gid:0;
+ return players.filter(p=>p.gid===g).sort((a,b)=>(b.score|0)-(a.score|0));
+}
+function renderPeople(){
+ if(!S.room)return;
+ if(S.view==="lobby"){
+  $("lbWho").innerHTML=players.length?players.map(p=>`<li><span>${esc(p.name||"Sem nome")}</span><span>${p.id===pid?"você":p.id===(roomDoc&&roomDoc.host)?"criou a sala":"na sala"}</span></li>`).join(""):"<li><span>Entrando…</span><span></span></li>";
+ }
+ if(S.view==="play"||S.view==="rev"){
+  const o=gamePlayers().filter(p=>p.id!==pid);
+  $("others").hidden=!o.length;
+  $("others").innerHTML=o.map(p=>`<span>${esc(p.name)}: ${p.score|0} pts${p.done?" (terminou)":` (${(p.r|0)}/${ROUNDS})`}</span>`).join("");
+ }
+ if(S.view==="end")renderEnd();
+}
+
+/* ---------- desenho ---------- */
+function render(){
+ for(const v of["start","localset","lobby","play","rev","end"])$(v).hidden=S.view!==v;
+ if(S.view==="start"){
+  for(const k in LV)$("lv-"+k).setAttribute("aria-pressed",S.level===k);
+  $("lvHint").textContent=L().hint;
+  $("modes").hidden=!L().pick;
+  $("pickHint").textContent=L().opts+" opções"+(L().easy?". Bom pra jogar com criança.":", todas parecidas entre si.");
+  $("m-type").setAttribute("aria-pressed",S.mode==="type");
+  $("m-pick").setAttribute("aria-pressed",S.mode==="pick");
+  const b=+ls.get("natal-best-"+S.level)||0;
+  $("best").textContent=b?"Seu recorde sozinho no "+L().nome.toLowerCase()+": "+b+" pontos":"";
+ }
+ if(S.view==="lobby"){
+  $("lbCode").textContent=S.room.code;
+  $("lbInfo").textContent="Nível "+L().nome.toLowerCase()+". Passe esse código pra quem vai jogar com você.";
+  $("lbStart").hidden=!S.room.host;$("lbWait").hidden=S.room.host;
+  renderPeople();
+ }
+ if(S.view==="play"){
+  const o=cur(),w=worth(),n=L().n,cl=clues(o);
+  $("round").textContent="Objeto "+(S.r+1)+" de "+totalRounds();
+  $("score").textContent=(S.play==="local"?S.local.scores[S.r%2]:S.score)+" pts";
+  $("bar").style.width=(S.r/totalRounds()*100)+"%";
+  $("turn").hidden=S.play!=="local";
+  if(S.play==="local")$("turn").textContent="Vez de "+S.local.names[S.r%2];
+  if(S.play!=="sala")$("others").hidden=true;
+  $("worth").textContent="Acertando agora: "+w+(w===1?" ponto":" pontos");
+  const st=Math.max(0,n+1-S.shown-L().pen*S.wrongs);
+  $("stars").textContent="★".repeat(st)+"☆".repeat(n-st);
+  $("clues").innerHTML=cl.map((t,i)=>i<S.shown
+   ?`<li class="clue"><span class="n">${i+1}</span><span>${esc(t)}</span></li>`
+   :`<li class="clue locked"><span class="n">${i+1}</span><span>Pista fechada</span></li>`).join("");
+  $("form").hidden=canPick();
+  $("opts").hidden=!canPick();
+  if(canPick())$("opts").innerHTML=S.opts.map(i=>`<button class="opt" type="button" data-i="${i}" ${S.out.includes(i)?"disabled":""}>${esc(OBJ[i].n)}</button>`).join("");
+  $("msg").textContent=S.msg;$("msg").className="msg"+(S.msgNo?" no":"");
+  $("next").disabled=S.shown>=n;
+  drawTimer();
+  if(S.play==="sala")renderPeople();
+ }
+ if(S.view==="rev"){
+  const o=cur();
+  $("r-emo").textContent=o.e;$("r-name").textContent=o.n;
+  $("r-text").textContent=S.last.ok?(S.shown===1?"Na primeira pista! Impressionante.":"Acertou com "+S.shown+" pistas."):S.last.time?"O tempo acabou! Era esse.":"Era esse! Fica pra próxima.";
+  $("r-gain").textContent="+"+S.last.pts+(S.last.pts===1?" ponto":" pontos")+(S.play==="local"?" pra "+S.local.names[S.r%2]:"");
+  $("r-gain").className="gain"+(S.last.pts?"":" zero");
+  const last=S.r+1>=totalRounds();
+  $("r-next").textContent=last?"Ver resultado":S.play==="local"?"Agora é a vez de "+S.local.names[(S.r+1)%2]:"Próximo objeto";
+  if(S.play==="sala")renderPeople();
+ }
+ if(S.view==="end")renderEnd();
+}
+function renderEnd(){
+ $("f-list").innerHTML=S.results.map((x,k)=>`<li class="${x.pts?"":"miss"}"><span>${OBJ[x.i].e} ${esc(OBJ[x.i].n)}${S.play==="local"?" · "+esc(S.local.names[k%2]):""}</span><span>${x.pts} pts</span></li>`).join("");
+ const rank=$("f-rank"),solo=$("f-solo");
+ $("again").hidden=false;$("f-wait").textContent="";
+ if(S.play==="solo"){
+  rank.hidden=true;solo.hidden=false;
+  $("f-score").textContent=S.score;$("f-of").textContent="de "+maxScore()+" pontos no "+L().nome.toLowerCase();
+  $("f-title").textContent=titleFor(S.score/maxScore());
+  $("again").textContent="Jogar de novo";
+ }else if(S.play==="local"){
+  solo.hidden=true;rank.hidden=false;
+  const ps=S.local.names.map((n,i)=>({name:n,score:S.local.scores[i]})).sort((a,b)=>b.score-a.score);
+  $("f-title").textContent=ps[0].score===ps[1].score?"Empate!":ps[0].name+" venceu!";
+  rank.innerHTML=ps.map((p,i)=>`<li><span class="p">${i+1}</span><span>${esc(p.name)}</span><b>${p.score}</b></li>`).join("");
+  $("again").textContent="Jogar de novo";
+ }else{
+  solo.hidden=true;rank.hidden=false;
+  const ps=gamePlayers(),all=ps.every(p=>p.done);
+  rank.innerHTML=ps.map((p,i)=>`<li><span class="p">${i+1}</span><span>${esc(p.name)}${p.id===pid?" (você)":""}<small>${p.done?"terminou":"no objeto "+Math.min(ROUNDS,(p.r|0)+1)+" de "+ROUNDS}</small></span><b>${p.score|0}</b></li>`).join("");
+  const top=ps[0];
+  $("f-title").textContent=!all?"Você fez "+S.score+" pontos":(ps.length>1&&ps[1].score===top.score)?"Empate!":top?(top.id===pid?"Você venceu!":top.name+" venceu!"):"Fim de jogo";
+  if(!all)$("f-wait").textContent="Esperando os outros terminarem…";
+  $("again").textContent="Nova partida na sala";
+  $("again").hidden=!S.room||!S.room.host;
+  if(S.room&&!S.room.host&&all)$("f-wait").textContent="Quem criou a sala pode começar outra partida.";
+ }
+ $("home").textContent=S.play==="sala"?"Sair da sala":"Voltar ao início";
+}
+
+/* ---------- eventos ---------- */
+for(const k in LV)$("lv-"+k).onclick=()=>{S.level=k;ls.set("natal-level",k);render()};
+$("m-type").onclick=()=>{S.mode="type";ls.set("natal-mode","type");render()};
+$("m-pick").onclick=()=>{S.mode="pick";ls.set("natal-mode","pick");render()};
+$("solo").onclick=()=>{S.play="solo";beginGame(newOrder(S.level,ROUNDS))};
+$("localBtn").onclick=()=>{S.view="localset";render();window.scrollTo(0,0)};
+$("localBack").onclick=()=>{S.view="start";render()};
+$("localGo").onclick=()=>{
+ const a=cleanName($("p1").value)||"Jogador 1",b=cleanName($("p2").value)||"Jogador 2";
+ S.play="local";S.local={names:[a,b],scores:[0,0]};beginGame(newOrder(S.level,LOCAL_ROUNDS));
+};
+$("create").onclick=createRoom;
+$("joinBtn").onclick=joinRoom;
+$("codeIn").addEventListener("keydown",e=>{if(e.key==="Enter")joinRoom()});
+$("lbStart").onclick=hostStart;
+$("lbLeave").onclick=leaveRoom;
+$("again").onclick=()=>{
+ if(S.play==="sala")hostStart();
+ else if(S.play==="local")beginGame(newOrder(S.level,LOCAL_ROUNDS));
+ else beginGame(newOrder(S.level,ROUNDS));
+};
+$("home").onclick=()=>{if(S.play==="sala")leaveRoom();else{S.view="start";S.play="solo";render();window.scrollTo(0,0)}};
+$("form").addEventListener("submit",e=>{e.preventDefault();const v=$("ans").value;$("ans").value="";guess(v);if(S.view==="play")try{$("ans").focus({preventScroll:true})}catch(x){}});
+$("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b&&!b.disabled)pick(+b.dataset.i)});
+$("next").onclick=()=>{if(S.shown<L().n){S.msg="";S.msgNo=false;S.shown++;render()}};
+$("quit").onclick=()=>finish(false);
+$("r-next").onclick=nextRound;
+
+const sn=$("snow");
+sn.innerHTML=Array.from({length:28},()=>{const s=2+Math.random()*5;return `<i style="left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${8+Math.random()*10}s;animation-delay:${-Math.random()*18}s"></i>`}).join("");
+
+function start(d){
+ const m=ls.get("natal-mode");if(m==="type"||m==="pick")S.mode=m;
+ const lv=ls.get("natal-level");if(LV[lv])S.level=lv;
+ const nm=ls.get("natal-name");if(nm)$("nameIn").value=nm;
+ if(d&&d.view&&LV[d.level]){
+  S=d;
+  if(S.play==="sala"){S.room=null;S.play="solo";S.view="start"}
+ }
+ render();if(S.view==="play")startTimer();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.__t={isRight,OBJ,LV,pool,S:()=>S};
+}
+</script>
+</body>
+</html>
